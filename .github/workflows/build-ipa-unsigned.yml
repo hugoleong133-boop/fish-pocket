@@ -116,6 +116,17 @@ jobs:
       - name: Assemble engine
         run: scripts/build-engine.sh
 
+      - name: Drop Watch app dependency (watch AppIcon has no device icon set → actool fails)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('app/project.yml')
+          s = p.read_text(encoding='utf-8')
+          s = s.replace("      # The watch app rides inside the iPhone app and is installed with it.\n      - target: DshWatch${edition}\n", "")
+          p.write_text(s, encoding='utf-8')
+          print('watch dep removed:', 'DshWatch${edition}' not in s)
+          PY
+
       - name: Generate project
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
@@ -129,6 +140,7 @@ jobs:
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/DerivedData -skipPackagePluginValidation \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            FISH_POCKET_CONTENT_PRODUCER=personal-unsigned \
             ARCHS=arm64 \
             build
 
